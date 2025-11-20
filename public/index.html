@@ -1,390 +1,598 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>GrantGenie</title>
-    <meta name="description" content="Unlock grant opportunities with AI-powered assistance">
-    
+    <meta
+      name="description"
+      content="Unlock grant opportunities with AI-powered assistance"
+    />
+
     <!-- Favicon and Icons -->
-    <link rel="icon" type="image/png" sizes="32x32" href="/grantgenie-favicon-32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="/grantgenie-favicon-16.png">
-    <link rel="icon" type="image/x-icon" href="/grantgenie-favicon.ico">
-    <link rel="apple-touch-icon" href="/grantgenie-apple-icon.png">
-    <link rel="manifest" href="/site.webmanifest">
-    
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      href="/grantgenie-favicon-32.png"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="16x16"
+      href="/grantgenie-favicon-16.png"
+    />
+    <link rel="icon" type="image/x-icon" href="/grantgenie-favicon.ico" />
+    <link rel="apple-touch-icon" href="/grantgenie-apple-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
     <!-- Theme Color -->
-    <meta name="theme-color" content="#4DB6E7">
-    
+    <meta name="theme-color" content="#4DB6E7" />
+
     <!-- Google Fonts - Montserrat (headings) and Open Sans (body) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
     <!-- App Styles -->
-    <link rel="stylesheet" href="style.css">
-    
+    <link rel="stylesheet" href="style.css" />
+
     <!-- jsPDF will be loaded dynamically by PDF export system -->
-    
+
     <!-- Open Graph for social media embedding -->
-    <meta property="og:title" content="GrantGenie">
-    <meta property="og:description" content="Unlock grant opportunities with AI-powered assistance">
-    <meta property="og:type" content="website">
-    <meta property="og:image" content="grantgenie-logo.png">
-</head>
-<body>
+    <meta property="og:title" content="GrantGenie" />
+    <meta
+      property="og:description"
+      content="Unlock grant opportunities with AI-powered assistance"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="grantgenie-logo.png" />
+  </head>
+  <body>
     <!-- Main Container -->
     <div class="app-container">
-        <!-- Header -->
-        <header class="app-header">
-            <div class="header-content">
-                <div class="header-left">
-                    <img src="grantgenie-logo.png" alt="GrantGenie Logo" class="logo" data-testid="img-logo">
-                    <div class="title-container">
-                        <h1 class="app-title" data-testid="text-app-title">GrantGenie</h1>
-                        <p class="app-tagline" data-testid="text-app-tagline">Unlock grant opportunities with AI-powered assistance</p>
-                    </div>
+      <!-- Header -->
+      <header class="app-header">
+        <div class="header-content">
+          <div class="header-left">
+            <img
+              src="grantgenie-logo.png"
+              alt="GrantGenie Logo"
+              class="logo"
+              data-testid="img-logo"
+            />
+            <div class="title-container">
+              <h1 class="app-title" data-testid="text-app-title">GrantGenie</h1>
+              <p class="app-tagline" data-testid="text-app-tagline">
+                Unlock grant opportunities with AI-powered assistance
+              </p>
+            </div>
+          </div>
+          <button
+            class="theme-toggle"
+            id="themeToggle"
+            data-testid="button-theme-toggle"
+            aria-label="Toggle theme"
+          >
+            <span class="theme-icon" id="themeIcon">☀️</span>
+            <span>Theme</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Content Area -->
+      <main class="main-content">
+        <!-- Input Panel (Left) -->
+        <div class="input-panel panel" data-testid="panel-input">
+          <div class="panel-header">
+            <h2 data-testid="text-input-header">Input</h2>
+          </div>
+          <div class="panel-content">
+            <form
+              id="toolkitForm"
+              class="toolkit-form grant-form"
+              data-testid="form-toolkit"
+            >
+              <div class="form-group">
+                <label
+                  for="projectName"
+                  class="form-label required"
+                  data-testid="label-project-name"
+                >
+                  Project/Organization Name
+                  <span class="required-marker">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="projectName"
+                  class="form-input"
+                  placeholder="e.g., Community Youth Arts Program"
+                  required
+                  data-testid="input-project-name"
+                  title="Enter the name of your project or organization"
+                />
+                <span class="error-message" id="projectNameError"></span>
+              </div>
+
+              <div class="form-group">
+                <label
+                  for="organizationType"
+                  class="form-label required"
+                  data-testid="label-organization-type"
+                >
+                  Organization Type <span class="required-marker">*</span>
+                </label>
+                <select
+                  id="organizationType"
+                  class="form-select"
+                  required
+                  data-testid="select-organization-type"
+                  title="Select your organization's classification"
+                >
+                  <option value="">Select organization type...</option>
+                  <option value="Nonprofit 501(c)(3)">
+                    Nonprofit 501(c)(3)
+                  </option>
+                  <option value="Nonprofit (Other)">Nonprofit (Other)</option>
+                  <option value="Educational Institution">
+                    Educational Institution
+                  </option>
+                  <option value="Government Agency">Government Agency</option>
+                  <option value="Community Organization">
+                    Community Organization
+                  </option>
+                  <option value="Faith-Based Organization">
+                    Faith-Based Organization
+                  </option>
+                  <option value="Research Institution">
+                    Research Institution
+                  </option>
+                  <option value="Social Enterprise">Social Enterprise</option>
+                  <option value="Small Business">Small Business</option>
+                  <option value="Individual/Artist">Individual/Artist</option>
+                </select>
+                <span class="error-message" id="organizationTypeError"></span>
+              </div>
+
+              <div class="form-group">
+                <label
+                  for="problemNeed"
+                  class="form-label required"
+                  data-testid="label-problem-need"
+                >
+                  Problem/Need Statement <span class="required-marker">*</span>
+                </label>
+                <textarea
+                  id="problemNeed"
+                  class="form-textarea"
+                  placeholder="Describe the problem your project addresses. Include relevant data, demographics, and why this issue matters to your community..."
+                  rows="4"
+                  required
+                  data-testid="textarea-problem-need"
+                  title="Clearly articulate the need or problem your project will address. Use data and specific examples."
+                ></textarea>
+                <span class="error-message" id="problemNeedError"></span>
+              </div>
+
+              <div class="form-group">
+                <label
+                  for="solutionActivities"
+                  class="form-label required"
+                  data-testid="label-solution-activities"
+                >
+                  Solution/Program Activities
+                  <span class="required-marker">*</span>
+                </label>
+                <textarea
+                  id="solutionActivities"
+                  class="form-textarea"
+                  placeholder="Describe your proposed solution, key activities, and implementation approach. What specific steps will you take to address the problem?..."
+                  rows="4"
+                  required
+                  data-testid="textarea-solution-activities"
+                  title="Detail your project's activities, methods, and approach. Be specific about what you'll do."
+                ></textarea>
+                <span class="error-message" id="solutionActivitiesError"></span>
+              </div>
+
+              <div class="form-group">
+                <label
+                  for="outcomesImpact"
+                  class="form-label required"
+                  data-testid="label-outcomes-impact"
+                >
+                  Expected Outcomes & Impact
+                  <span class="required-marker">*</span>
+                </label>
+                <textarea
+                  id="outcomesImpact"
+                  class="form-textarea"
+                  placeholder="What measurable outcomes do you expect? How will you evaluate success? What long-term impact will your project have?..."
+                  rows="4"
+                  required
+                  data-testid="textarea-outcomes-impact"
+                  title="Define measurable outcomes and evaluation methods. How will you know if your project succeeds?"
+                ></textarea>
+                <span class="error-message" id="outcomesImpactError"></span>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label
+                    for="budgetAmount"
+                    class="form-label required"
+                    data-testid="label-budget-amount"
+                  >
+                    Total Budget <span class="required-marker">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="budgetAmount"
+                    class="form-input"
+                    placeholder="$50,000"
+                    required
+                    data-testid="input-budget-amount"
+                    title="Enter the total budget amount you're requesting"
+                  />
+                  <span class="error-message" id="budgetAmountError"></span>
                 </div>
-                <button class="theme-toggle" id="themeToggle" data-testid="button-theme-toggle" aria-label="Toggle theme">
-                    <span class="theme-icon" id="themeIcon">☀️</span>
-                    <span>Theme</span>
+
+                <div class="form-group">
+                  <label
+                    for="grantType"
+                    class="form-label required"
+                    data-testid="label-grant-type"
+                  >
+                    Grant Type <span class="required-marker">*</span>
+                  </label>
+                  <select
+                    id="grantType"
+                    class="form-select"
+                    required
+                    data-testid="select-grant-type"
+                    title="Select the type of grant you're applying for"
+                  >
+                    <option value="">Select grant type...</option>
+                    <option value="Program/Project">
+                      Program/Project Grant
+                    </option>
+                    <option value="Operating Support">Operating Support</option>
+                    <option value="Capital Campaign">Capital Campaign</option>
+                    <option value="Research">Research Grant</option>
+                    <option value="Planning">Planning Grant</option>
+                    <option value="Capacity Building">Capacity Building</option>
+                    <option value="Innovation">Innovation/Pilot Program</option>
+                    <option value="Fellowship">Fellowship/Individual</option>
+                    <option value="Emergency">Emergency Relief</option>
+                    <option value="Arts & Culture">Arts & Culture</option>
+                  </select>
+                  <span class="error-message" id="grantTypeError"></span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="tone" class="form-label" data-testid="label-tone">
+                  Writing Tone/Style
+                </label>
+                <select
+                  id="tone"
+                  class="form-select"
+                  data-testid="select-tone"
+                  title="Choose the tone that best fits the funder and your organization"
+                >
+                  <option value="Professional">Professional & Formal</option>
+                  <option value="Passionate">Passionate & Compelling</option>
+                  <option value="Data-Driven">Data-Driven & Analytical</option>
+                  <option value="Community-Focused">
+                    Community-Focused & Warm
+                  </option>
+                  <option value="Academic">Academic & Research-Oriented</option>
+                </select>
+                <span class="error-message" id="toneError"></span>
+              </div>
+
+              <button
+                type="submit"
+                class="submit-btn"
+                id="submitBtn"
+                data-testid="button-submit"
+              >
+                <span id="submitText">Generate Grant Proposal</span>
+                <span id="loadingText" class="hidden">Generating...</span>
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Results Panel (Right) -->
+        <div class="results-panel panel" data-testid="panel-results">
+          <div class="panel-header">
+            <div class="results-header-content">
+              <h2 data-testid="text-results-header">Results</h2>
+            </div>
+            <div class="panel-actions">
+              <!-- File Menu -->
+              <div class="menu-dropdown">
+                <button
+                  class="action-btn menu-btn"
+                  data-testid="button-file-menu"
+                >
+                  File ▾
                 </button>
-            </div>
-        </header>
-
-        <!-- Main Content Area -->
-        <main class="main-content">
-            <!-- Input Panel (Left) -->
-            <div class="input-panel panel" data-testid="panel-input">
-                <div class="panel-header">
-                    <h2 data-testid="text-input-header">Input</h2>
+                <div class="menu-content" data-testid="menu-file">
+                  <button id="saveReportBtn" data-testid="button-save-report">
+                    Save Report
+                  </button>
+                  <button id="loadReportBtn" data-testid="button-load-report">
+                    Load Report
+                  </button>
                 </div>
-                <div class="panel-content">
-                    <form id="toolkitForm" class="toolkit-form grant-form" data-testid="form-toolkit">
-                        <div class="form-group">
-                            <label for="projectName" class="form-label required" data-testid="label-project-name">
-                                Project/Organization Name <span class="required-marker">*</span>
-                            </label>
-                            <input 
-                                type="text" 
-                                id="projectName" 
-                                class="form-input"
-                                placeholder="e.g., Community Youth Arts Program"
-                                required
-                                data-testid="input-project-name"
-                                title="Enter the name of your project or organization"
-                            />
-                            <span class="error-message" id="projectNameError"></span>
-                        </div>
+              </div>
 
-                        <div class="form-group">
-                            <label for="organizationType" class="form-label required" data-testid="label-organization-type">
-                                Organization Type <span class="required-marker">*</span>
-                            </label>
-                            <select 
-                                id="organizationType" 
-                                class="form-select"
-                                required
-                                data-testid="select-organization-type"
-                                title="Select your organization's classification"
-                            >
-                                <option value="">Select organization type...</option>
-                                <option value="Nonprofit 501(c)(3)">Nonprofit 501(c)(3)</option>
-                                <option value="Nonprofit (Other)">Nonprofit (Other)</option>
-                                <option value="Educational Institution">Educational Institution</option>
-                                <option value="Government Agency">Government Agency</option>
-                                <option value="Community Organization">Community Organization</option>
-                                <option value="Faith-Based Organization">Faith-Based Organization</option>
-                                <option value="Research Institution">Research Institution</option>
-                                <option value="Social Enterprise">Social Enterprise</option>
-                                <option value="Small Business">Small Business</option>
-                                <option value="Individual/Artist">Individual/Artist</option>
-                            </select>
-                            <span class="error-message" id="organizationTypeError"></span>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="problemNeed" class="form-label required" data-testid="label-problem-need">
-                                Problem/Need Statement <span class="required-marker">*</span>
-                            </label>
-                            <textarea 
-                                id="problemNeed" 
-                                class="form-textarea"
-                                placeholder="Describe the problem your project addresses. Include relevant data, demographics, and why this issue matters to your community..."
-                                rows="4"
-                                required
-                                data-testid="textarea-problem-need"
-                                title="Clearly articulate the need or problem your project will address. Use data and specific examples."
-                            ></textarea>
-                            <span class="error-message" id="problemNeedError"></span>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="solutionActivities" class="form-label required" data-testid="label-solution-activities">
-                                Solution/Program Activities <span class="required-marker">*</span>
-                            </label>
-                            <textarea 
-                                id="solutionActivities" 
-                                class="form-textarea"
-                                placeholder="Describe your proposed solution, key activities, and implementation approach. What specific steps will you take to address the problem?..."
-                                rows="4"
-                                required
-                                data-testid="textarea-solution-activities"
-                                title="Detail your project's activities, methods, and approach. Be specific about what you'll do."
-                            ></textarea>
-                            <span class="error-message" id="solutionActivitiesError"></span>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="outcomesImpact" class="form-label required" data-testid="label-outcomes-impact">
-                                Expected Outcomes & Impact <span class="required-marker">*</span>
-                            </label>
-                            <textarea 
-                                id="outcomesImpact" 
-                                class="form-textarea"
-                                placeholder="What measurable outcomes do you expect? How will you evaluate success? What long-term impact will your project have?..."
-                                rows="4"
-                                required
-                                data-testid="textarea-outcomes-impact"
-                                title="Define measurable outcomes and evaluation methods. How will you know if your project succeeds?"
-                            ></textarea>
-                            <span class="error-message" id="outcomesImpactError"></span>
-                        </div>
-
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="budgetAmount" class="form-label required" data-testid="label-budget-amount">
-                                    Total Budget <span class="required-marker">*</span>
-                                </label>
-                                <input 
-                                    type="text" 
-                                    id="budgetAmount" 
-                                    class="form-input"
-                                    placeholder="$50,000"
-                                    required
-                                    data-testid="input-budget-amount"
-                                    title="Enter the total budget amount you're requesting"
-                                />
-                                <span class="error-message" id="budgetAmountError"></span>
-                            </div>
-
-                            <div class="form-group">
-                                <label for="grantType" class="form-label required" data-testid="label-grant-type">
-                                    Grant Type <span class="required-marker">*</span>
-                                </label>
-                                <select 
-                                    id="grantType" 
-                                    class="form-select"
-                                    required
-                                    data-testid="select-grant-type"
-                                    title="Select the type of grant you're applying for"
-                                >
-                                    <option value="">Select grant type...</option>
-                                    <option value="Program/Project">Program/Project Grant</option>
-                                    <option value="Operating Support">Operating Support</option>
-                                    <option value="Capital Campaign">Capital Campaign</option>
-                                    <option value="Research">Research Grant</option>
-                                    <option value="Planning">Planning Grant</option>
-                                    <option value="Capacity Building">Capacity Building</option>
-                                    <option value="Innovation">Innovation/Pilot Program</option>
-                                    <option value="Fellowship">Fellowship/Individual</option>
-                                    <option value="Emergency">Emergency Relief</option>
-                                    <option value="Arts & Culture">Arts & Culture</option>
-                                </select>
-                                <span class="error-message" id="grantTypeError"></span>
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="tone" class="form-label" data-testid="label-tone">
-                                Writing Tone/Style
-                            </label>
-                            <select 
-                                id="tone" 
-                                class="form-select"
-                                data-testid="select-tone"
-                                title="Choose the tone that best fits the funder and your organization"
-                            >
-                                <option value="Professional">Professional & Formal</option>
-                                <option value="Passionate">Passionate & Compelling</option>
-                                <option value="Data-Driven">Data-Driven & Analytical</option>
-                                <option value="Community-Focused">Community-Focused & Warm</option>
-                                <option value="Academic">Academic & Research-Oriented</option>
-                            </select>
-                            <span class="error-message" id="toneError"></span>
-                        </div>
-
-                        <button 
-                            type="submit" 
-                            class="submit-btn" 
-                            id="submitBtn"
-                            data-testid="button-submit"
-                        >
-                            <span id="submitText">Generate Grant Proposal</span>
-                            <span id="loadingText" class="hidden">Generating...</span>
-                        </button>
-                    </form>
+              <!-- Export Menu -->
+              <div class="menu-dropdown">
+                <button
+                  class="action-btn menu-btn"
+                  data-testid="button-export-menu"
+                >
+                  Export ▾
+                </button>
+                <div class="menu-content" data-testid="menu-export">
+                  <button id="exportPdfBtn" data-testid="button-export-pdf">
+                    Export PDF
+                  </button>
+                  <button id="copyAllBtn" data-testid="button-copy-all">
+                    Copy All
+                  </button>
                 </div>
-            </div>
+              </div>
 
-            <!-- Results Panel (Right) -->
-            <div class="results-panel panel" data-testid="panel-results">
-                <div class="panel-header">
-                    <div class="results-header-content">
-                        <h2 data-testid="text-results-header">Results</h2>
-                    </div>
-                    <div class="panel-actions">
-                        <!-- File Menu -->
-                        <div class="menu-dropdown">
-                            <button class="action-btn menu-btn" data-testid="button-file-menu">
-                                File ▾
-                            </button>
-                            <div class="menu-content" data-testid="menu-file">
-                                <button id="saveReportBtn" data-testid="button-save-report">
-                                    Save Report
-                                </button>
-                                <button id="loadReportBtn" data-testid="button-load-report">
-                                    Load Report
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Export Menu -->
-                        <div class="menu-dropdown">
-                            <button class="action-btn menu-btn" data-testid="button-export-menu">
-                                Export ▾
-                            </button>
-                            <div class="menu-content" data-testid="menu-export">
-                                <button id="exportPdfBtn" data-testid="button-export-pdf">
-                                    Export PDF
-                                </button>
-                                <button id="copyAllBtn" data-testid="button-copy-all">
-                                    Copy All
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Clear Button (standalone) -->
-                        <button 
-                            id="clearBtn" 
-                            class="clear-btn"
-                            title="Clear all results"
-                            data-testid="button-clear"
-                        >
-                            Clear
-                        </button>
-                    </div>
-                </div>
-                <div class="panel-content">
-                    <div id="resultsContainer" class="results-container" data-testid="container-results">
-                        <div class="no-results" id="noResults" data-testid="text-no-results">
-                            No results yet. Enter your request and click Generate to get started.
-                        </div>
-                    </div>
-                </div>
+              <!-- Clear Button (standalone) -->
+              <button
+                id="clearBtn"
+                class="clear-btn"
+                title="Clear all results"
+                data-testid="button-clear"
+              >
+                Clear
+              </button>
             </div>
-        </main>
+          </div>
+          <div class="panel-content">
+            <div
+              id="resultsContainer"
+              class="results-container"
+              data-testid="container-results"
+            >
+              <div
+                class="no-results"
+                id="noResults"
+                data-testid="text-no-results"
+              >
+                No results yet. Enter your request and click Generate to get
+                started.
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
 
-        <!-- Footer -->
-        <footer class="footer" data-testid="footer-app">
-            <div class="footer-content">
-                Powered by <a href="https://yourbizguru.com" target="_blank">YourBizGuru.com</a>
-                • <a href="/privacy.html">Privacy</a> • <a href="/terms.html">Terms</a>
-            </div>
-            <div class="footer-disclaimer" data-testid="text-disclaimer">
-                Disclaimer: For informational purposes only. Not legal, tax, or financial advice.
-            </div>
-        </footer>
+      <!-- Footer -->
+      <footer class="footer" data-testid="footer-app">
+        <div class="footer-content">
+          Powered by
+          <a href="https://yourbizguru.com" target="_blank">YourBizGuru.com</a>
+          • <a href="/privacy.html">Privacy</a> •
+          <a href="/terms.html">Terms</a>
+        </div>
+        <div class="footer-disclaimer" data-testid="text-disclaimer">
+          Disclaimer: For informational purposes only. Not legal, tax, or
+          financial advice.
+        </div>
+      </footer>
     </div>
 
     <!-- Result Item Template (Hidden) -->
     <template id="resultTemplate">
-        <div class="result-item" data-testid="item-result">
-            <div class="result-header">
-                <span class="result-timestamp" data-testid="text-result-timestamp"></span>
-                <div class="result-actions">
-                    <button class="action-btn copy-btn" title="Copy Result" data-testid="button-copy">
-                        Copy
-                    </button>
-                </div>
-            </div>
-            <div class="result-content" data-testid="text-result-content"></div>
+      <div class="result-item" data-testid="item-result">
+        <div class="result-header">
+          <span
+            class="result-timestamp"
+            data-testid="text-result-timestamp"
+          ></span>
+          <div class="result-actions">
+            <button
+              class="action-btn copy-btn"
+              title="Copy Result"
+              data-testid="button-copy"
+            >
+              Copy
+            </button>
+          </div>
         </div>
+        <div class="result-content" data-testid="text-result-content"></div>
+      </div>
     </template>
 
     <!-- Save Modal -->
-    <div id="saveModal" class="modal-overlay" style="display: none;" data-testid="modal-save">
-        <div class="modal-content panel" style="max-width: 500px; margin: 100px auto;">
-            <div class="panel-header">
-                <h2 data-testid="text-save-modal-title">Save Report</h2>
-                <button class="modal-close" id="saveModalClose" data-testid="button-save-modal-close" aria-label="Close">×</button>
-            </div>
-            <div class="panel-content">
-                <div class="form-group">
-                    <label for="reportName" class="form-label" data-testid="label-report-name">
-                        Report Name <span class="required-marker">*</span>
-                    </label>
-                    <input 
-                        type="text" 
-                        id="reportName" 
-                        class="form-input"
-                        placeholder="e.g., Q4 Annual Report - Acme Corp"
-                        data-testid="input-report-name"
-                        required
-                    />
-                    <small style="color: rgb(var(--text-muted)); font-size: 13px; display: block; margin-top: 4px;">
-                        Give this report a descriptive name for easy identification
-                    </small>
-                </div>
-                <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
-                    <button 
-                        class="action-btn" 
-                        id="cancelSaveBtn"
-                        data-testid="button-cancel-save"
-                        style="background: rgb(var(--border-strong)); color: rgb(var(--text));"
-                    >
-                        Cancel
-                    </button>
-                    <button 
-                        class="submit-btn" 
-                        id="confirmSaveBtn"
-                        data-testid="button-confirm-save"
-                    >
-                        Save Report
-                    </button>
-                </div>
-            </div>
+    <div
+      id="saveModal"
+      class="modal-overlay"
+      style="display: none"
+      data-testid="modal-save"
+    >
+      <div
+        class="modal-content panel"
+        style="max-width: 500px; margin: 100px auto"
+      >
+        <div class="panel-header">
+          <h2 data-testid="text-save-modal-title">Save Report</h2>
+          <button
+            class="modal-close"
+            id="saveModalClose"
+            data-testid="button-save-modal-close"
+            aria-label="Close"
+          >
+            ×
+          </button>
         </div>
+        <div class="panel-content">
+          <div class="form-group">
+            <label
+              for="reportName"
+              class="form-label"
+              data-testid="label-report-name"
+            >
+              Report Name <span class="required-marker">*</span>
+            </label>
+            <input
+              type="text"
+              id="reportName"
+              class="form-input"
+              placeholder="e.g., Q4 Annual Report - Acme Corp"
+              data-testid="input-report-name"
+              required
+            />
+            <small
+              style="
+                color: rgb(var(--text-muted));
+                font-size: 13px;
+                display: block;
+                margin-top: 4px;
+              "
+            >
+              Give this report a descriptive name for easy identification
+            </small>
+          </div>
+          <div
+            style="
+              display: flex;
+              gap: 12px;
+              justify-content: flex-end;
+              margin-top: 24px;
+            "
+          >
+            <button
+              class="action-btn"
+              id="cancelSaveBtn"
+              data-testid="button-cancel-save"
+              style="
+                background: rgb(var(--border-strong));
+                color: rgb(var(--text));
+              "
+            >
+              Cancel
+            </button>
+            <button
+              class="submit-btn"
+              id="confirmSaveBtn"
+              data-testid="button-confirm-save"
+            >
+              Save Report
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Load Modal -->
-    <div id="loadModal" class="modal-overlay" style="display: none;" data-testid="modal-load">
-        <div class="modal-content panel" style="max-width: 800px; margin: 100px auto; max-height: 80vh; overflow: hidden; display: flex; flex-direction: column;">
-            <div class="panel-header" style="display: flex; align-items: center; gap: 12px;">
-                <img src="grantgenie-logo.png" alt="GrantGenie" style="height: 32px; width: auto;">
-                <h2 data-testid="text-load-modal-title" style="flex: 1;">Load Saved Reports</h2>
-                <button class="modal-close" id="loadModalClose" data-testid="button-load-modal-close" aria-label="Close">×</button>
-            </div>
-            <div class="panel-content" style="overflow-y: auto; flex: 1;">
-                <div id="savedReportsList" data-testid="list-saved-reports">
-                    <div style="text-align: center; padding: 40px; color: rgb(var(--text-muted));" data-testid="text-loading-reports">
-                        Loading saved reports...
-                    </div>
-                </div>
-            </div>
+    <div
+      id="loadModal"
+      class="modal-overlay"
+      style="display: none"
+      data-testid="modal-load"
+    >
+      <div
+        class="modal-content panel"
+        style="
+          max-width: 800px;
+          margin: 100px auto;
+          max-height: 80vh;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+        "
+      >
+        <div
+          class="panel-header"
+          style="display: flex; align-items: center; gap: 12px"
+        >
+          <img
+            src="grantgenie-logo.png"
+            alt="GrantGenie"
+            style="height: 32px; width: auto"
+          />
+          <h2 data-testid="text-load-modal-title" style="flex: 1">
+            Load Saved Reports
+          </h2>
+          <button
+            class="modal-close"
+            id="loadModalClose"
+            data-testid="button-load-modal-close"
+            aria-label="Close"
+          >
+            ×
+          </button>
         </div>
+        <div class="panel-content" style="overflow-y: auto; flex: 1">
+          <div id="savedReportsList" data-testid="list-saved-reports">
+            <div
+              style="
+                text-align: center;
+                padding: 40px;
+                color: rgb(var(--text-muted));
+              "
+              data-testid="text-loading-reports"
+            >
+              Loading saved reports...
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Auth Gate Modal -->
+    <div
+      id="authGate"
+      class="auth-gate hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="authGateTitle"
+    >
+      <div class="auth-gate-card">
+        <div class="auth-gate-icon" aria-hidden="true">🔒</div>
+        <h2 id="authGateTitle">Login Required</h2>
+        <p class="auth-gate-message">
+          You need to sign in on the YourBizGuru dashboard before generating
+          grant proposals.
+        </p>
+        <button
+          id="authGateLoginBtn"
+          class="auth-gate-btn"
+          data-testid="button-auth-login"
+        >
+          Login to Dashboard
+        </button>
+        <p class="auth-gate-helper">
+          Use the same account you created on
+          <strong>portal.yourbizguru.com</strong>.
+        </p>
+      </div>
     </div>
 
     <!-- PDF Export System -->
     <script src="pdf-export.js?v=2.0"></script>
-    
+
     <!-- Supabase Client -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    
+
     <!-- Authentication -->
     <script src="auth.js"></script>
-    
+
     <!-- App JavaScript - Unified Rendering Architecture -->
     <script src="script.js"></script>
-</body>
+  </body>
 </html>

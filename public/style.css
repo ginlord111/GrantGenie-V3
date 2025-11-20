@@ -992,6 +992,75 @@ hr,
    UTILITIES
    ======================================== */
 
+/* Auth gate modal */
+.auth-gate {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--spacing-lg);
+    background: rgba(3, 7, 18, 0.75);
+    backdrop-filter: blur(6px);
+    z-index: 1200;
+}
+
+.auth-gate-card {
+    max-width: 420px;
+    width: 100%;
+    background: var(--card-bg);
+    border-radius: var(--border-radius-lg);
+    padding: var(--spacing-xl);
+    text-align: center;
+    box-shadow: 0 25px 60px rgba(15, 23, 42, 0.35);
+    border: 1px solid rgba(var(--border), 0.5);
+}
+
+.auth-gate-icon {
+    font-size: 42px;
+    margin-bottom: var(--spacing-md);
+}
+
+.auth-gate-card h2 {
+    margin-bottom: var(--spacing-sm);
+    color: rgb(var(--text-primary));
+}
+
+.auth-gate-message {
+    color: rgb(var(--text-secondary));
+    margin-bottom: var(--spacing-lg);
+    line-height: 1.5;
+}
+
+.auth-gate-btn {
+    width: 100%;
+    padding: 14px 20px;
+    border: none;
+    border-radius: var(--border-radius-md);
+    background: linear-gradient(135deg, #4DB6E7, #1e88e5);
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    box-shadow: 0 10px 25px rgba(77, 182, 231, 0.35);
+}
+
+.auth-gate-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 30px rgba(77, 182, 231, 0.5);
+}
+
+.auth-gate-btn:focus {
+    outline: 2px solid white;
+    outline-offset: 3px;
+}
+
+.auth-gate-helper {
+    margin-top: var(--spacing-md);
+    color: rgb(var(--text-muted));
+    font-size: var(--font-size-sm);
+}
+
 .hidden {
     display: none !important;
 }

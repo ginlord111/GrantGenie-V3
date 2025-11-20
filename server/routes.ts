@@ -7,15 +7,23 @@ import OpenAI from "openai";
 import sanitizeHtml from "sanitize-html";
 import { resolveProfile, type FilingProfile } from "@shared/filing-profiles";
 import { db } from "./db";
-import { complianceReports, insertComplianceReportSchema, type ComplianceReport, usageTracking } from "@shared/schema";
+import {
+  complianceReports,
+  insertComplianceReportSchema,
+  type ComplianceReport,
+  usageTracking,
+} from "@shared/schema";
 import { eq, desc, or, and, sql } from "drizzle-orm";
 import { getUserId, hasAccess, requireAuth } from "./auth";
 
+const dashboardLoginUrl =
+  process.env.DASHBOARD_LOGIN_URL || "https://portal.yourbizguru.com/login";
+
 // Get anonymous user ID from browser-provided client ID
 function getAnonymousUserId(req: Request): string {
-  const clientId = req.headers['x-client-id'] as string;
+  const clientId = req.headers["x-client-id"] as string;
   if (!clientId) {
-    throw new Error('X-Client-Id header is required');
+    throw new Error("X-Client-Id header is required");
   }
   return `anon_${clientId}`;
 }
@@ -23,40 +31,56 @@ function getAnonymousUserId(req: Request): string {
 // Sanitize HTML content to prevent XSS
 function sanitizeHtmlContent(html: string): string {
   return sanitizeHtml(html, {
-    allowedTags: sanitizeHtml.defaults.allowedTags.concat(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']),
+    allowedTags: sanitizeHtml.defaults.allowedTags.concat([
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+    ]),
     allowedAttributes: {
       ...sanitizeHtml.defaults.allowedAttributes,
-      '*': ['style', 'class'],
+      "*": ["style", "class"],
     },
   });
 }
 
 // Get client IP address from request (30-report cap enforcement)
 function getClientIp(req: Request): string {
-  const forwarded = req.headers['x-forwarded-for'];
+  const forwarded = req.headers["x-forwarded-for"];
   const ip = forwarded
-    ? (typeof forwarded === 'string' ? forwarded.split(',')[0] : forwarded[0])
-    : req.headers['x-real-ip'] || req.socket?.remoteAddress || 'unknown';
-  
-  return typeof ip === 'string' ? ip.trim() : 'unknown';
+    ? typeof forwarded === "string"
+      ? forwarded.split(",")[0]
+      : forwarded[0]
+    : req.headers["x-real-ip"] || req.socket?.remoteAddress || "unknown";
+
+  return typeof ip === "string" ? ip.trim() : "unknown";
 }
 
 // Normalize and validate tool parameter (prevent bypass via case/variant strings)
-function normalizeTool(tool: any): 'grantgenie' | 'complipilot' {
-  const normalized = String(tool || 'grantgenie').toLowerCase().trim();
-  if (normalized === 'complipilot') {
-    return 'complipilot';
+function normalizeTool(tool: any): "grantgenie" | "complipilot" {
+  const normalized = String(tool || "grantgenie")
+    .toLowerCase()
+    .trim();
+  if (normalized === "complipilot") {
+    return "complipilot";
   }
-  return 'grantgenie'; // Default to grantgenie for any invalid/unknown values
+  return "grantgenie"; // Default to grantgenie for any invalid/unknown values
 }
 
 // Check usage limit (read-only check before generation)
-async function checkUsageLimit(req: Request, tool: string = 'grantgenie'): Promise<{ allowed: boolean; count: number }> {
+async function checkUsageLimit(
+  req: Request,
+  tool: string = "grantgenie"
+): Promise<{ allowed: boolean; count: number }> {
   try {
     const ipAddress = getClientIp(req);
-    
-    if (ipAddress === 'unknown') {
-      console.error('[Usage] Unable to determine client IP - blocking request for security');
+
+    if (ipAddress === "unknown") {
+      console.error(
+        "[Usage] Unable to determine client IP - blocking request for security"
+      );
       return { allowed: false, count: 30 }; // Treat as limit reached to block generation
     }
 
@@ -64,36 +88,47 @@ async function checkUsageLimit(req: Request, tool: string = 'grantgenie'): Promi
     const existing = await db
       .select()
       .from(usageTracking)
-      .where(and(
-        eq(usageTracking.ipAddress, ipAddress),
-        eq(usageTracking.tool, tool)
-      ))
+      .where(
+        and(
+          eq(usageTracking.ipAddress, ipAddress),
+          eq(usageTracking.tool, tool)
+        )
+      )
       .limit(1);
 
     const currentCount = existing.length > 0 ? existing[0].reportCount : 0;
 
     // Check against 30-report limit per tool
     if (currentCount >= 30) {
-      console.log(`[Usage] IP ${ipAddress} has reached limit for ${tool}: ${currentCount}/30`);
+      console.log(
+        `[Usage] IP ${ipAddress} has reached limit for ${tool}: ${currentCount}/30`
+      );
       return { allowed: false, count: currentCount };
     }
 
-    console.log(`[Usage] IP ${ipAddress} current usage for ${tool}: ${currentCount}/30`);
+    console.log(
+      `[Usage] IP ${ipAddress} current usage for ${tool}: ${currentCount}/30`
+    );
     return { allowed: true, count: currentCount };
   } catch (error) {
-    console.error('[Usage] Check error:', error);
+    console.error("[Usage] Check error:", error);
     // Fail open for soft launch - allow generation if usage tracking fails
     return { allowed: true, count: 0 };
   }
 }
 
 // Increment usage after successful generation (atomic with limit enforcement)
-async function incrementUsage(req: Request, tool: string = 'grantgenie'): Promise<{ success: boolean; count: number; limitReached?: boolean }> {
+async function incrementUsage(
+  req: Request,
+  tool: string = "grantgenie"
+): Promise<{ success: boolean; count: number; limitReached?: boolean }> {
   try {
     const ipAddress = getClientIp(req);
-    
-    if (ipAddress === 'unknown') {
-      console.error('[Usage] Unable to determine client IP - failing increment for security');
+
+    if (ipAddress === "unknown") {
+      console.error(
+        "[Usage] Unable to determine client IP - failing increment for security"
+      );
       return { success: false, count: 30, limitReached: true }; // Fail closed to prevent bypass
     }
 
@@ -105,16 +140,20 @@ async function incrementUsage(req: Request, tool: string = 'grantgenie'): Promis
         reportCount: sql`${usageTracking.reportCount} + 1`,
         lastUpdated: new Date(),
       })
-      .where(and(
-        eq(usageTracking.ipAddress, ipAddress),
-        eq(usageTracking.tool, tool),
-        sql`${usageTracking.reportCount} < 30`
-      ))
+      .where(
+        and(
+          eq(usageTracking.ipAddress, ipAddress),
+          eq(usageTracking.tool, tool),
+          sql`${usageTracking.reportCount} < 30`
+        )
+      )
       .returning();
 
     if (updated.length > 0) {
       // Successfully incremented
-      console.log(`[Usage] IP ${ipAddress} incremented ${tool} to ${updated[0].reportCount}/30`);
+      console.log(
+        `[Usage] IP ${ipAddress} incremented ${tool} to ${updated[0].reportCount}/30`
+      );
       return { success: true, count: updated[0].reportCount };
     }
 
@@ -122,16 +161,24 @@ async function incrementUsage(req: Request, tool: string = 'grantgenie'): Promis
     const existing = await db
       .select()
       .from(usageTracking)
-      .where(and(
-        eq(usageTracking.ipAddress, ipAddress),
-        eq(usageTracking.tool, tool)
-      ))
+      .where(
+        and(
+          eq(usageTracking.ipAddress, ipAddress),
+          eq(usageTracking.tool, tool)
+        )
+      )
       .limit(1);
 
     if (existing.length > 0) {
       // Record exists and is at/over limit
-      console.log(`[Usage] IP ${ipAddress} already at limit for ${tool}: ${existing[0].reportCount}/30`);
-      return { success: false, count: existing[0].reportCount, limitReached: true };
+      console.log(
+        `[Usage] IP ${ipAddress} already at limit for ${tool}: ${existing[0].reportCount}/30`
+      );
+      return {
+        success: false,
+        count: existing[0].reportCount,
+        limitReached: true,
+      };
     }
 
     // First report for this IP and tool - insert with count 1
@@ -143,11 +190,11 @@ async function incrementUsage(req: Request, tool: string = 'grantgenie'): Promis
         reportCount: 1,
       })
       .returning();
-    
+
     console.log(`[Usage] IP ${ipAddress} first ${tool} report: 1/30`);
     return { success: true, count: inserted[0].reportCount };
   } catch (error) {
-    console.error('[Usage] Increment error - CRITICAL:', error);
+    console.error("[Usage] Increment error - CRITICAL:", error);
     // Return error state to prevent uncounted report delivery
     return { success: false, count: 0, limitReached: true };
   }
@@ -156,22 +203,22 @@ async function incrementUsage(req: Request, tool: string = 'grantgenie'): Promis
 export async function registerRoutes(app: Express): Promise<Server> {
   // Serve static files from public folder
   app.use(express.static(path.join(process.cwd(), "public")));
-  
+
   // Database health check endpoint
   app.get("/api/db/ping", async (req, res) => {
     try {
       const result = await db.execute(sql`SELECT 1 as ping`);
-      res.json({ 
-        ok: true, 
+      res.json({
+        ok: true,
         result: result.rows[0],
-        database: 'connected'
+        database: "connected",
       });
     } catch (error: any) {
       console.error("Database health check failed:", error);
-      res.status(500).json({ 
-        ok: false, 
+      res.status(500).json({
+        ok: false,
         error: error.message,
-        database: 'disconnected'
+        database: "disconnected",
       });
     }
   });
@@ -180,31 +227,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/auth/config", (req, res) => {
     const supabaseUrl = process.env.SUPABASE_URL;
     const supabaseAnonKey = process.env.SUPABASE_ANON_KEY;
-    
+
     if (supabaseUrl && supabaseAnonKey) {
       res.json({
         supabaseUrl,
         supabaseAnonKey,
-        authEnabled: true
+        authEnabled: true,
       });
     } else {
       res.json({
         authEnabled: false,
-        message: "Authentication service not configured"
+        message: "Authentication service not configured",
       });
     }
   });
-  
+
+  app.get("/api/auth/status", (req, res) => {
+    const user = (req as any).user;
+
+    if (user) {
+      return res.json({
+        authenticated: true,
+        user: {
+          id: user.id,
+          email: user.email,
+        },
+      });
+    }
+
+    return res.status(401).json({
+      authenticated: false,
+      loginUrl: dashboardLoginUrl,
+    });
+  });
+
   // Initialize OpenAI client
   const rawApiKey = process.env.OPENAI_API_KEY;
   if (!rawApiKey) {
     throw new Error("OPENAI_API_KEY is required");
   }
-  
+
   // Clean the API key - remove all whitespace and newlines
-  const apiKey = rawApiKey.replace(/\s+/g, '').trim();
-  
-  
+  const apiKey = rawApiKey.replace(/\s+/g, "").trim();
+
   const openai = new OpenAI({
     apiKey: apiKey,
   });
@@ -297,39 +362,41 @@ REMEMBER: Your analysis should be data-driven yet strategic, helping business ow
   // Helper: Compute timeline dates from deadline with validation
   function computeTimelineDates(timeline: any[], deadline: string | null) {
     if (!deadline) {
-      return timeline.map(item => ({
+      return timeline.map((item) => ({
         milestone: item.milestone,
         owner: item.owner,
         dueDate: `T${item.offsetDays}`,
-        notes: item.notes
+        notes: item.notes,
       }));
     }
-    
+
     // Validate deadline format
     const deadlineDate = new Date(deadline);
     if (isNaN(deadlineDate.getTime())) {
-      console.warn(`Invalid deadline format: ${deadline}, falling back to relative dates`);
-      return timeline.map(item => ({
+      console.warn(
+        `Invalid deadline format: ${deadline}, falling back to relative dates`
+      );
+      return timeline.map((item) => ({
         milestone: item.milestone,
         owner: item.owner,
         dueDate: `T${item.offsetDays}`,
-        notes: item.notes
+        notes: item.notes,
       }));
     }
-    
-    return timeline.map(item => {
+
+    return timeline.map((item) => {
       const dueDate = new Date(deadlineDate);
       dueDate.setDate(dueDate.getDate() + item.offsetDays);
-      
-      const month = String(dueDate.getMonth() + 1).padStart(2, '0');
-      const day = String(dueDate.getDate()).padStart(2, '0');
+
+      const month = String(dueDate.getMonth() + 1).padStart(2, "0");
+      const day = String(dueDate.getDate()).padStart(2, "0");
       const year = dueDate.getFullYear();
-      
+
       return {
         milestone: item.milestone,
         owner: item.owner,
         dueDate: `${month}/${day}/${year}`,
-        notes: item.notes
+        notes: item.notes,
       };
     });
   }
@@ -338,26 +405,30 @@ REMEMBER: Your analysis should be data-driven yet strategic, helping business ow
   app.post("/api/generate", async (req, res) => {
     // Normalize and validate tool parameter (prevent usage cap bypass)
     const tool = normalizeTool(req.body.tool);
-    const toolName = tool === 'grantgenie' ? 'GrantGenie' : 'CompliPilot';
-    
+    const toolName = tool === "grantgenie" ? "GrantGenie" : "CompliPilot";
+
     // Check 30-report usage limit BEFORE generation (soft launch protection)
     const usageCheck = await checkUsageLimit(req, tool);
     if (!usageCheck.allowed) {
-      console.log(`[Express] /api/generate - Request blocked: usage limit reached for ${tool} (${usageCheck.count}/30)`);
+      console.log(
+        `[Express] /api/generate - Request blocked: usage limit reached for ${tool} (${usageCheck.count}/30)`
+      );
       return res.status(429).json({
         error: `You have reached your 30-report limit for the ${toolName} soft launch. Please upgrade to continue.`,
         limitReached: true,
         count: usageCheck.count,
         limit: 30,
-        tool
+        tool,
       });
     }
 
     const { formData } = req.body;
-    
+
     try {
-      console.log(`[Express] /api/generate - Starting report generation (usage: ${usageCheck.count}/30)`);
-      
+      console.log(
+        `[Express] /api/generate - Starting report generation (usage: ${usageCheck.count}/30)`
+      );
+
       // Input validation
       if (!formData) {
         return res.status(400).json({
@@ -373,17 +444,27 @@ REMEMBER: Your analysis should be data-driven yet strategic, helping business ow
         outcomesImpact,
         budgetAmount,
         grantType,
-        tone = 'Professional'
+        tone = "Professional",
       } = formData;
 
       // Validate required fields
-      if (!projectName || !organizationType || !problemNeed || !solutionActivities || !outcomesImpact || !budgetAmount || !grantType) {
+      if (
+        !projectName ||
+        !organizationType ||
+        !problemNeed ||
+        !solutionActivities ||
+        !outcomesImpact ||
+        !budgetAmount ||
+        !grantType
+      ) {
         return res.status(400).json({
           error: "All required fields must be completed.",
         });
       }
 
-      console.log(`Generating grant proposal for: ${projectName} - ${grantType} (${organizationType})`);
+      console.log(
+        `Generating grant proposal for: ${projectName} - ${grantType} (${organizationType})`
+      );
 
       // Build grant proposal prompt with all user inputs
       const grantProposalPrompt = `You are a professional grant writing expert specializing in compelling, fundable proposals.
@@ -416,7 +497,12 @@ Generate a JSON object with these fields:
   "outcomesEvaluation": "Write 2-3 paragraphs (200-250 words) with specific, measurable outcomes (SMART goals), evaluation methodology, success metrics, and how you'll demonstrate impact to funders.",
   
   "budgetNarrative": [
-    "List 5-8 major budget categories with clear justifications. For example: 'Personnel (${budgetAmount ? '$' + (parseInt(budgetAmount.replace(/[^0-9]/g, '')) * 0.6).toLocaleString() : '$XX,XXX'}): Program Director and Staff - Salaries for experienced team members who will...'",
+    "List 5-8 major budget categories with clear justifications. For example: 'Personnel (${
+      budgetAmount
+        ? "$" +
+          (parseInt(budgetAmount.replace(/[^0-9]/g, "")) * 0.6).toLocaleString()
+        : "$XX,XXX"
+    }): Program Director and Staff - Salaries for experienced team members who will...'",
     "Include categories like: Personnel, Programs/Activities, Equipment, Facilities, Evaluation, Administrative Costs"
   ],
   
@@ -445,7 +531,7 @@ IMPORTANT:
         messages: [
           {
             role: "system",
-            content: getGrantProposalSystemPrompt()
+            content: getGrantProposalSystemPrompt(),
           },
           {
             role: "user",
@@ -456,32 +542,41 @@ IMPORTANT:
         max_tokens: 3000,
       });
 
-      const aiResponse = JSON.parse(completion.choices[0].message.content || '{}');
+      const aiResponse = JSON.parse(
+        completion.choices[0].message.content || "{}"
+      );
 
       const response = {
-        summary: aiResponse.executiveSummary || `Grant proposal for ${projectName}.`,
+        summary:
+          aiResponse.executiveSummary || `Grant proposal for ${projectName}.`,
         needsStatement: aiResponse.needsStatement || problemNeed,
         programDescription: aiResponse.programDescription || solutionActivities,
         outcomesEvaluation: aiResponse.outcomesEvaluation || outcomesImpact,
-        budgetNarrative: aiResponse.budgetNarrative || [`Budget: ${budgetAmount}`],
+        budgetNarrative: aiResponse.budgetNarrative || [
+          `Budget: ${budgetAmount}`,
+        ],
         timeline: aiResponse.timeline || [],
-        recommendations: aiResponse.recommendations || ["Review and refine before submission"]
+        recommendations: aiResponse.recommendations || [
+          "Review and refine before submission",
+        ],
       };
 
       console.log("Grant proposal generated successfully");
 
       // Increment usage counter AFTER successful generation (atomic operation with limit enforcement)
       const incrementResult = await incrementUsage(req, tool);
-      
+
       // If increment failed due to limit (race condition), reject the request
       if (!incrementResult.success && incrementResult.limitReached) {
-        console.log(`[Express] /api/generate - Request completed but limit reached during increment for ${tool}: ${incrementResult.count}/30`);
+        console.log(
+          `[Express] /api/generate - Request completed but limit reached during increment for ${tool}: ${incrementResult.count}/30`
+        );
         return res.status(429).json({
           error: `You have reached your 30-report limit for the ${toolName} soft launch. Please upgrade to continue.`,
           limitReached: true,
           count: incrementResult.count,
           limit: 30,
-          tool
+          tool,
         });
       }
 
@@ -523,22 +618,24 @@ IMPORTANT:
       try {
         userId = getAnonymousUserId(req);
       } catch (error: any) {
-        if (error.message === 'X-Client-Id header is required') {
-          return res.status(400).json({ error: 'X-Client-Id header is required' });
+        if (error.message === "X-Client-Id header is required") {
+          return res
+            .status(400)
+            .json({ error: "X-Client-Id header is required" });
         }
         throw error;
       }
-      
+
       const reportData = insertComplianceReportSchema.parse(req.body);
-      
+
       // Sanitize HTML content before saving
       const sanitizedData = {
         ...reportData,
         htmlContent: sanitizeHtmlContent(reportData.htmlContent),
         userId: userId, // Force ownership to authenticated user
-        ownerId: '', // Clear legacy ownerId field
+        ownerId: "", // Clear legacy ownerId field
       };
-      
+
       const [savedReport] = await db
         .insert(complianceReports)
         .values(sanitizedData)
@@ -547,9 +644,9 @@ IMPORTANT:
       res.json(savedReport);
     } catch (error: any) {
       console.error("Error saving report:", error);
-      
+
       // Production-safe error response
-      if (process.env.NODE_ENV === 'production') {
+      if (process.env.NODE_ENV === "production") {
         res.status(400).json({
           error: "Failed to save report. Please try again.",
         });
@@ -570,8 +667,10 @@ IMPORTANT:
       try {
         userId = getAnonymousUserId(req);
       } catch (error: any) {
-        if (error.message === 'X-Client-Id header is required') {
-          return res.status(400).json({ error: 'X-Client-Id header is required' });
+        if (error.message === "X-Client-Id header is required") {
+          return res
+            .status(400)
+            .json({ error: "X-Client-Id header is required" });
         }
         throw error;
       }
@@ -597,18 +696,20 @@ IMPORTANT:
           createdAt: complianceReports.createdAt,
         })
         .from(complianceReports)
-        .where(and(
-          eq(complianceReports.toolkitCode, toolkit),
-          eq(complianceReports.userId, userId)
-        ))
+        .where(
+          and(
+            eq(complianceReports.toolkitCode, toolkit),
+            eq(complianceReports.userId, userId)
+          )
+        )
         .orderBy(desc(complianceReports.createdAt));
 
       res.json(reports);
     } catch (error: any) {
       console.error("Error listing reports:", error);
-      
+
       // Production-safe error response
-      if (process.env.NODE_ENV === 'production') {
+      if (process.env.NODE_ENV === "production") {
         res.status(500).json({
           error: "Failed to retrieve reports. Please try again.",
         });
@@ -629,21 +730,25 @@ IMPORTANT:
       try {
         userId = getAnonymousUserId(req);
       } catch (error: any) {
-        if (error.message === 'X-Client-Id header is required') {
-          return res.status(400).json({ error: 'X-Client-Id header is required' });
+        if (error.message === "X-Client-Id header is required") {
+          return res
+            .status(400)
+            .json({ error: "X-Client-Id header is required" });
         }
         throw error;
       }
 
       const { id } = req.params;
-      
+
       const [report] = await db
         .select()
         .from(complianceReports)
-        .where(and(
-          eq(complianceReports.id, id),
-          eq(complianceReports.userId, userId) // Enforce ownership
-        ));
+        .where(
+          and(
+            eq(complianceReports.id, id),
+            eq(complianceReports.userId, userId) // Enforce ownership
+          )
+        );
 
       if (!report) {
         return res.status(404).json({
@@ -654,9 +759,9 @@ IMPORTANT:
       res.json(report);
     } catch (error: any) {
       console.error("Error retrieving report:", error);
-      
+
       // Production-safe error response
-      if (process.env.NODE_ENV === 'production') {
+      if (process.env.NODE_ENV === "production") {
         res.status(500).json({
           error: "Failed to retrieve report. Please try again.",
         });
@@ -677,21 +782,25 @@ IMPORTANT:
       try {
         userId = getAnonymousUserId(req);
       } catch (error: any) {
-        if (error.message === 'X-Client-Id header is required') {
-          return res.status(400).json({ error: 'X-Client-Id header is required' });
+        if (error.message === "X-Client-Id header is required") {
+          return res
+            .status(400)
+            .json({ error: "X-Client-Id header is required" });
         }
         throw error;
       }
 
       const { id } = req.params;
-      
+
       // Delete only if owned by the authenticated user
       const result = await db
         .delete(complianceReports)
-        .where(and(
-          eq(complianceReports.id, id),
-          eq(complianceReports.userId, userId) // Enforce ownership
-        ))
+        .where(
+          and(
+            eq(complianceReports.id, id),
+            eq(complianceReports.userId, userId) // Enforce ownership
+          )
+        )
         .returning();
 
       if (result.length === 0) {
@@ -703,9 +812,9 @@ IMPORTANT:
       res.json({ success: true });
     } catch (error: any) {
       console.error("Error deleting report:", error);
-      
+
       // Production-safe error response
-      if (process.env.NODE_ENV === 'production') {
+      if (process.env.NODE_ENV === "production") {
         res.status(500).json({
           error: "Failed to delete report. Please try again.",
         });
@@ -722,11 +831,14 @@ IMPORTANT:
   app.post("/api/merge-owner", async (req, res) => {
     try {
       const { owner_id } = req.body;
-      
+
       // No-op for now - will implement when authentication is added
       // This will merge reports from owner_id to the authenticated user's userId
-      
-      res.json({ success: true, message: "Merge endpoint ready for future auth implementation" });
+
+      res.json({
+        success: true,
+        message: "Merge endpoint ready for future auth implementation",
+      });
     } catch (error: any) {
       console.error("Error in merge-owner:", error);
       res.status(500).json({
